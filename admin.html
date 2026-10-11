@@ -57,6 +57,10 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
           Projects
         </button>
+        <button class="tab-btn" data-tab="google">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+          Google Profiles <span class="badge-count" id="activeGoogleBadge">0</span>
+        </button>
         <button class="tab-btn" data-tab="offers">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
           Weekend Offers <span class="badge-count" id="activeOffersBadge">0</span>
@@ -103,6 +107,13 @@
           </div>
         </div>
         <div class="stat-card glass-panel">
+          <div class="stat-icon red">📍</div>
+          <div class="stat-data">
+            <div class="stat-value" id="statGoogle">0</div>
+            <div class="stat-label">Google Business Profiles</div>
+          </div>
+        </div>
+        <div class="stat-card glass-panel">
           <div class="stat-icon purple">🔥</div>
           <div class="stat-data">
             <div class="stat-value" id="statOffers">0</div>
@@ -122,6 +133,7 @@
         <h3>Quick Actions</h3>
         <div class="quick-btns">
           <button class="btn btn-primary" onclick="switchTab('projects')">➕ Add New Project</button>
+          <button class="btn btn-danger" onclick="switchTab('google')">📍 Add Google Profile</button>
           <button class="btn btn-accent" onclick="switchTab('offers')">🔥 Post Weekend Offer</button>
           <button class="btn btn-light" onclick="switchTab('contact')">💬 Edit WhatsApp Settings</button>
           <a href="index.html" target="_blank" class="btn btn-ghost">🌐 Preview Homepage</a>
@@ -199,7 +211,136 @@
       </div>
     </div>
 
-    <!-- 3. WEEKEND OFFERS & PROMOTIONS TAB PANEL -->
+    <!-- 3. GOOGLE BUSINESS PROFILES TAB PANEL -->
+    <div class="tab-panel" id="panelGoogle">
+      <div class="dash-header">
+        <div>
+          <h2>Client Google Business Profiles &amp; Google Maps</h2>
+          <p class="sub">Showcase the verified Google Business Profiles you have setup and optimized for your clients.</p>
+        </div>
+        <div class="search-bar">
+          <input type="text" id="searchGoogleInput" placeholder="Search Google profiles by name or category...">
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <!-- Google Profile Form Panel -->
+        <div class="panel form-panel glass-panel" id="googleFormPanel">
+          <div class="panel-head">
+            <span class="eyebrow" id="googleFormEyebrow">Google Search &amp; Maps Showcase</span>
+            <h3 id="googleFormTitle">New Google Business Profile</h3>
+          </div>
+
+          <!-- Quick Google / Places Live Search Box -->
+          <div class="g-search-box-wrap">
+            <label for="gSearchPlaces">🔍 Auto-Find &amp; Fill from Google / Places</label>
+            <div class="g-search-input-group">
+              <input type="text" id="gSearchPlaces" placeholder="Type client business name to search...">
+              <button type="button" class="btn btn-primary btn-sm" id="btnSearchPlaces">Search</button>
+            </div>
+            <div id="gSearchResults" class="g-search-dropdown" style="display:none;"></div>
+            <small class="hint">Type business name and pick from the dropdown to auto-fill details, or fill the fields manually below.</small>
+          </div>
+
+          <form id="googleForm" onsubmit="return false;">
+            <input type="hidden" id="editingGoogleId">
+
+            <div class="field">
+              <label for="gName">Business Name *</label>
+              <input type="text" id="gName" placeholder="e.g. Advanced Luxe Line Ltd" required>
+            </div>
+
+            <div class="field">
+              <label for="gCategory">Category / Business Type *</label>
+              <input type="text" id="gCategory" placeholder="e.g. Hotel & Wellness Resort · Restaurant" required>
+            </div>
+
+            <div class="field">
+              <label for="gAddress">Address / Location *</label>
+              <input type="text" id="gAddress" placeholder="e.g. Musanze - Kinigi Road, Musanze, Rwanda" required>
+            </div>
+
+            <div class="grid-2-fields">
+              <div class="field">
+                <label for="gRating">Google Star Rating (1.0 – 5.0)</label>
+                <input type="number" id="gRating" min="1.0" max="5.0" step="0.1" value="4.9" placeholder="4.9">
+              </div>
+              <div class="field">
+                <label for="gReviewsCount">Reviews Count on Google</label>
+                <input type="number" id="gReviewsCount" min="0" value="48" placeholder="48">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="gMapsUrl">Google Maps / Search Link *</label>
+              <input type="url" id="gMapsUrl" placeholder="https://www.google.com/maps/search/?api=1&query=..." required>
+              <small class="hint">This is the real link visitors click to open client's listing on Google Search / Maps.</small>
+            </div>
+
+            <div class="grid-2-fields">
+              <div class="field">
+                <label for="gPhone">Phone Number (Optional)</label>
+                <input type="text" id="gPhone" placeholder="e.g. +250 788 000 000">
+              </div>
+              <div class="field">
+                <label for="gWebsite">Website Link (Optional)</label>
+                <input type="url" id="gWebsite" placeholder="https://advancedluxeline.com">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="gStatus">Opening Status Tag</label>
+              <input type="text" id="gStatus" placeholder="e.g. Open now · Closes 11 PM" value="Open now · Closes 11 PM">
+            </div>
+
+            <div class="field">
+              <label for="gImageUrl">Cover Photo / Image URL (Optional)</label>
+              <input type="url" id="gImageUrl" placeholder="https://images.unsplash.com/... or screenshot URL">
+              <small class="hint">Leave blank or paste custom photo URL for the Google Profile card thumbnail.</small>
+            </div>
+
+            <div class="field">
+              <label for="gBadge">Badge Tag</label>
+              <input type="text" id="gBadge" value="✓ Verified on Google Maps" placeholder="✓ Verified on Google Maps">
+            </div>
+
+            <div class="field checkbox-field">
+              <label class="toggle-switch">
+                <input type="checkbox" id="gIsActive" checked>
+                <span class="slider"></span>
+              </label>
+              <span>Publish as Active on Website Showcase</span>
+            </div>
+
+            <!-- Live Card Preview -->
+            <div class="g-preview-panel">
+              <div class="preview-label">👁️ Real Google Card Live Preview:</div>
+              <div id="gCardLivePreview" class="google-card-preview-box"></div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" id="saveGoogleBtn" class="btn btn-primary">
+                <span class="btn-text">Publish Google Profile</span>
+                <span class="btn-spinner" style="display:none;">⏳ Saving...</span>
+              </button>
+              <button type="button" id="cancelGoogleEditBtn" class="btn btn-light" style="display:none;">Cancel edit</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Google Profiles List Panel -->
+        <div class="panel list-panel glass-panel">
+          <div class="panel-head">
+            <h3>Client Google Profiles</h3>
+            <span class="soft" id="googleCountLabel">0 items</span>
+          </div>
+          <div id="googleProfilesList" class="google-profiles-list"></div>
+          <div id="emptyGoogleNote" class="empty-note" style="display:none;">No Google Business profiles added yet. Use the form on the left to add your first client profile!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. WEEKEND OFFERS & PROMOTIONS TAB PANEL -->
     <div class="tab-panel" id="panelOffers">
       <div class="dash-header">
         <div>
@@ -306,7 +447,7 @@
   <footer class="admin-foot">
     <span>P&amp;D Digital Solutions &copy; <span id="adminYear">2026</span> Control Panel</span>
     <span class="dot">•</span>
-    <span>All content is loaded from the database</span>
+    <span>Live Cloud Database Connected</span>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>

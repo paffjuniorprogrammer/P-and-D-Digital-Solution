@@ -769,6 +769,196 @@ input:checked + .slider:before {
   max-width: 650px;
 }
 
+/* 2-Column Grid Fields */
+.grid-2-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 640px) {
+  .grid-2-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Google Place Search Input & Dropdown */
+.g-search-box-wrap {
+  position: relative;
+  background: rgba(66, 133, 244, 0.08);
+  border: 1px solid rgba(66, 133, 244, 0.25);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-bottom: 20px;
+}
+.g-search-box-wrap label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #8ab4f8;
+  margin-bottom: 8px;
+}
+.g-search-input-group {
+  display: flex;
+  gap: 8px;
+}
+.g-search-input-group input {
+  flex: 1;
+  background: rgba(13, 18, 36, 0.85);
+  border: 1px solid rgba(66, 133, 244, 0.35);
+  color: var(--text);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+}
+.g-search-input-group input:focus {
+  outline: none;
+  border-color: #4285f4;
+  box-shadow: 0 0 12px rgba(66, 133, 244, 0.3);
+}
+.g-search-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: #0d1326;
+  border: 1px solid rgba(66, 133, 244, 0.35);
+  border-radius: var(--radius-md);
+  max-height: 240px;
+  overflow-y: auto;
+  z-index: 100;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+}
+.g-search-item {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: var(--transition);
+}
+.g-search-item:last-child {
+  border-bottom: none;
+}
+.g-search-item:hover, .g-search-item.highlighted {
+  background: rgba(66, 133, 244, 0.15);
+}
+.g-search-item .g-item-name {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: #fff;
+}
+.g-search-item .g-item-addr {
+  font-size: 0.78rem;
+  color: var(--text-soft);
+}
+
+/* Google Card Live Preview in Admin */
+.g-preview-panel {
+  margin: 18px 0;
+  padding: 14px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--glass-border);
+}
+.g-preview-panel .preview-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.google-card-preview-box {
+  background: #1e2438;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 14px;
+}
+.g-prev-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.g-prev-logo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #fff;
+}
+.g-prev-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.g-verified-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  background: #1a73e8;
+  color: #fff;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 900;
+}
+.g-prev-rating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  margin-bottom: 6px;
+}
+.g-stars {
+  color: #fbbc04;
+  letter-spacing: 2px;
+}
+.g-prev-meta {
+  font-size: 0.82rem;
+  color: var(--text-soft);
+  line-height: 1.4;
+}
+
+/* Google Profiles List Items in Admin */
+.google-profiles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.g-badge-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(66, 133, 244, 0.15);
+  color: #8ab4f8;
+  border: 1px solid rgba(66, 133, 244, 0.3);
+}
+.g-rating-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(251, 188, 4, 0.15);
+  color: #fbbc04;
+}
+.g-item-img-preview {
+  width: 54px;
+  height: 54px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--glass-border);
+}
+
 /* Footer */
 .admin-foot {
   text-align: center;
@@ -785,3 +975,4 @@ input:checked + .slider:before {
 .dot {
   color: var(--text-dim);
 }
+
