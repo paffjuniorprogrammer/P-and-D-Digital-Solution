@@ -1,91 +1,14 @@
 /* =========================================================
-   P&D Digital Solutions — Admin Dashboard Logic (v3.2)
-   Live Direct Supabase Cloud Data Connection
+   P&D Digital Solutions — Admin Dashboard Logic (v3.1)
+   Database-only content management
    ========================================================= */
 
-const DEFAULT_CONTACT = {
-  whatsappNumber: "250780000000",
-  whatsappMessage: "Hello P&D Digital Solutions, I'd like to talk about a project.",
-  email: "paffdaddy06@gmail.com"
-};
-
-const DEFAULT_PROJECTS = [
-  { id: "p1", title: "Advanced Luxe Line Ltd", tag: "Web", description: "Hospitality and relaxation establishment in Musanze, Rwanda, offering luxury rooms, sauna, massage, pool snooker, and fine dining.", url: "https://advancedluxeline.com", imageUrl: "" },
-  { id: "p2", title: "Corporate Enterprise Portal", tag: "System", description: "Full-stack client management portal with real-time analytics and automated invoicing.", url: "https://example.com", imageUrl: "" },
-  { id: "p3", title: "Modern SaaS Web Application", tag: "App", description: "Responsive web application with user dashboard, payment gateway, and role permissions.", url: "https://example.com", imageUrl: "" }
-];
-
-const DEFAULT_OFFERS = [
-  {
-    id: "off1",
-    title: "Weekend Promotion: Custom Business Website",
-    badge: "🔥 Weekend Special",
-    priceRange: "$150 – $350",
-    description: "We build high-performance custom websites for amount up to amount to make your business perfect for clients.",
-    features: ["Full Responsive Design", "Fast Loading & Mobile Friendly", "Free WhatsApp Integration", "SEO & Search Engine Setup", "1 Month Technical Support"],
-    isActive: true
-  }
-];
-
-const DEFAULT_GOOGLE_PROFILES = [
-  {
-    id: "gbp_1",
-    name: "Advanced Luxe Line Ltd",
-    category: "Hotel & Wellness Resort · Restaurant",
-    address: "Musanze - Kinigi Road, Musanze, Rwanda",
-    rating: 4.9,
-    reviewsCount: 48,
-    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Advanced+Luxe+Line+Ltd+Musanze+Rwanda",
-    phone: "+250 788 000 000",
-    website: "https://advancedluxeline.com",
-    imageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&auto=format&fit=crop",
-    status: "Open now · Closes 11 PM",
-    badge: "✓ Verified on Google Maps",
-    isActive: true
-  },
-  {
-    id: "gbp_2",
-    name: "Kigali Tech Innovations Hub",
-    category: "Software Company & Digital Agency",
-    address: "KN 5 Rd, Kigali, Rwanda",
-    rating: 5.0,
-    reviewsCount: 36,
-    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Kigali+Tech+Innovations+Hub+Rwanda",
-    phone: "+250 780 123 456",
-    website: "https://example.com",
-    imageUrl: "https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&auto=format&fit=crop",
-    status: "Open 24 hours",
-    badge: "✓ Top Rated on Google Maps",
-    isActive: true
-  },
-  {
-    id: "gbp_3",
-    name: "Luxe Haven Spa & Relaxation Center",
-    category: "Day Spa · Massage & Wellness",
-    address: "Downtown Musanze, Northern Province, Rwanda",
-    rating: 4.8,
-    reviewsCount: 29,
-    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Luxe+Haven+Spa+Musanze+Rwanda",
-    phone: "+250 788 112 233",
-    website: "https://example.com",
-    imageUrl: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=800&auto=format&fit=crop",
-    status: "Open now · Closes 9 PM",
-    badge: "✓ Verified on Google Maps",
-    isActive: true
-  }
-];
-
-// In-Memory Live State (No localStorage used - all data is loaded and managed live)
 let state = {
-  contact: { ...DEFAULT_CONTACT },
-  projects: [...DEFAULT_PROJECTS],
-  googleProfiles: [...DEFAULT_GOOGLE_PROFILES],
-  offers: [...DEFAULT_OFFERS]
+  contact: { whatsappNumber: '', whatsappMessage: '', email: '' },
+  projects: [],
+  googleProfiles: [],
+  offers: []
 };
-
-function saveState(state) {
-  // No-op: LocalStorage persistence removed as requested. Data is live.
-}
 
 /* ---------- Toast Notification System ---------- */
 function showToast(message, type = 'success') {
@@ -112,6 +35,23 @@ function withTimeout(promise, ms = 3000) {
     timeoutId = setTimeout(() => reject(new Error('Network request timed out')), ms);
   });
   return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timeoutId));
+}
+
+const ADMIN_API_URL = 'https://qizmvaqpgwrxwpzrhrmm.supabase.co/functions/v1/admin-content';
+let adminToken = '';
+
+async function callAdminApi(action, payload = {}, requiresAuth = true) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (requiresAuth && adminToken) headers.Authorization = `Bearer ${adminToken}`;
+  if (requiresAuth && adminToken) headers.Authorization = ['Bearer', adminToken].join(' ');
+  const response = await fetch(ADMIN_API_URL, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ action, ...payload })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || `Admin request failed (${response.status})`);
+  return result;
 }
 
 /* ---------- DOM Elements ---------- */
@@ -160,31 +100,10 @@ async function tryLogin() {
   setLoginLoading(true);
 
   try {
-    // Hash what the user typed
-    const inputHash = await sha256(val);
-
-    // Fetch the stored hash from Supabase site_settings table
-    const { data, error } = await supabase
-      .from('site_settings')
-      .select('value')
-      .eq('key', 'admin_password_hash')
-      .single();
-
-    if (error || !data) {
-      // Show the exact Supabase error on screen so we know what to fix
-      const reason = error ? (error.message || error.code || JSON.stringify(error)) : 'No row found in site_settings';
-      showLoginError('⚠️ DB: ' + reason);
-      console.error('[Login] Supabase error:', error);
-      return;
-    }
-
-    if (inputHash === data.value) {
-      sessionStorage.setItem('pnd_admin_auth', inputHash);
-      loginError.style.display = 'none';
-      enterDashboard();
-    } else {
-      showLoginError('Incorrect password. Access denied.');
-    }
+    const result = await callAdminApi('login', { password: val }, false);
+    adminToken = result.token;
+    loginError.style.display = 'none';
+    await enterDashboard();
   } catch (err) {
     showLoginError('⚠️ ' + (err.message || String(err)));
     console.error('[Login] Exception:', err);
@@ -198,9 +117,11 @@ passwordInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryLog
 
 async function enterDashboard() {
   loginScreen.style.display = 'none';
+  dashboard.style.display = '';
   adminHeader.style.display = 'block';
   dashboard.classList.add('show');
   
+  await syncWithSupabase();
   renderContact();
   renderProjects();
   renderGoogleProfiles();
@@ -212,7 +133,7 @@ async function enterDashboard() {
 }
 
 logoutBtn.addEventListener('click', () => {
-  sessionStorage.removeItem('pnd_admin_auth');
+  adminToken = '';
   loginScreen.style.display = 'flex';
   adminHeader.style.display = 'none';
   dashboard.classList.remove('show');
@@ -248,21 +169,31 @@ function renderContact() {
   document.getElementById('emailInput').value = state.contact.email || '';
 }
 
-document.getElementById('saveContactBtn').addEventListener('click', () => {
+document.getElementById('saveContactBtn').addEventListener('click', async () => {
   const num = document.getElementById('waNumber').value.trim();
   if (!num) {
     showToast('Please enter a valid WhatsApp number', 'error');
     return;
   }
   
-  state.contact = {
+  const nextContact = {
     whatsappNumber: num,
     whatsappMessage: document.getElementById('waMessage').value.trim(),
     email: document.getElementById('emailInput').value.trim()
   };
-  
-  saveState(state);
-  showToast('Contact settings saved successfully!', 'success');
+
+  try {
+    await Promise.all([
+      callAdminApi('contact.upsert', { record: { key: 'whatsappNumber', value: nextContact.whatsappNumber } }),
+      callAdminApi('contact.upsert', { record: { key: 'whatsappMessage', value: nextContact.whatsappMessage } }),
+      callAdminApi('contact.upsert', { record: { key: 'email', value: nextContact.email } })
+    ]);
+    state.contact = nextContact;
+    renderContact();
+    showToast('Contact settings saved to database!', 'success');
+  } catch (err) {
+    showToast('Contact settings were not saved: ' + err.message, 'error');
+  }
 });
 
 /* ---------- Projects Management ---------- */
@@ -363,18 +294,14 @@ cancelEditBtn.addEventListener('click', resetProjectForm);
 async function deleteProject(id) {
   if (!confirm('Are you sure you want to delete this project?')) return;
 
-  state.projects = state.projects.filter(p => String(p.id) !== String(id));
-  saveState(state);
-  renderProjects();
-  updateStats();
-  showToast('Project deleted successfully', 'success');
-
   try {
-    if (window.supabase) {
-      await withTimeout(supabase.from('projects').delete().eq('id', id));
-    }
+    await callAdminApi('projects.delete', { id });
+    await syncWithSupabase();
+    renderProjects();
+    updateStats();
+    showToast('Project deleted successfully', 'success');
   } catch (err) {
-    console.warn('Supabase delete background notice:', err);
+    showToast('Project database delete failed: ' + err.message, 'error');
   }
 }
 
@@ -396,33 +323,17 @@ saveProjectBtn.addEventListener('click', async () => {
   };
 
   const editingId = editingIdInput.value;
-
-  if (editingId) {
-    const idx = state.projects.findIndex(p => String(p.id) === String(editingId));
-    if (idx > -1) state.projects[idx] = { ...state.projects[idx], ...projectData };
-    showToast('Project changes saved successfully!', 'success');
-  } else {
-    const newId = 'p_' + Date.now();
-    const newProject = { id: newId, ...projectData };
-    state.projects.unshift(newProject);
-    showToast('New project published successfully!', 'success');
-  }
-
-  saveState(state);
-  renderProjects();
-  updateStats();
-  resetProjectForm();
+  const record = { id: editingId || 'p_' + Date.now(), ...projectData };
 
   try {
-    if (window.supabase) {
-      if (editingId) {
-        await withTimeout(supabase.from('projects').update(projectData).eq('id', editingId));
-      } else {
-        await withTimeout(supabase.from('projects').insert([projectData]));
-      }
-    }
+    await callAdminApi('projects.upsert', { record });
+    await syncWithSupabase();
+    renderProjects();
+    updateStats();
+    resetProjectForm();
+    showToast(editingId ? 'Project changes saved successfully!' : 'New project published successfully!', 'success');
   } catch (err) {
-    console.warn('Supabase sync notice:', err.message);
+    showToast('Project database save failed: ' + err.message, 'error');
   }
 });
 
@@ -438,6 +349,32 @@ const gSearchPlaces = document.getElementById('gSearchPlaces');
 const btnSearchPlaces = document.getElementById('btnSearchPlaces');
 const gSearchResults = document.getElementById('gSearchResults');
 const gCardLivePreview = document.getElementById('gCardLivePreview');
+const connectGoogleBtn = document.getElementById('connectGoogleBtn');
+const syncGoogleBtn = document.getElementById('syncGoogleBtn');
+
+connectGoogleBtn?.addEventListener('click', async () => {
+  try {
+    const result = await callAdminApi('google.oauth.start');
+    window.location.href = result.url;
+  } catch (err) {
+    showToast('Google connection could not start: ' + err.message, 'error');
+  }
+});
+
+syncGoogleBtn?.addEventListener('click', async () => {
+  syncGoogleBtn.disabled = true;
+  try {
+    const result = await callAdminApi('google.sync');
+    state.googleProfiles = result.data || [];
+    renderGoogleProfiles();
+    updateStats();
+    showToast(`${state.googleProfiles.length} live Google location(s) synced.`, 'success');
+  } catch (err) {
+    showToast('Google sync failed: ' + err.message, 'error');
+  } finally {
+    syncGoogleBtn.disabled = false;
+  }
+});
 
 if (searchGoogleInput) {
   searchGoogleInput.addEventListener('input', (e) => {
@@ -565,29 +502,27 @@ function toggleGoogleActive(id) {
   const list = state.googleProfiles || [];
   const idx = list.findIndex(g => String(g.id) === String(id));
   if (idx > -1) {
-    list[idx].isActive = list[idx].isActive === false ? true : false;
-    saveState(state);
-    renderGoogleProfiles();
-    updateStats();
-    showToast(`Google profile ${list[idx].isActive ? 'activated' : 'paused'}`, 'info');
+    const record = { ...list[idx], isActive: list[idx].isActive === false };
+    callAdminApi('google.upsert', { record }).then(() => {
+      list[idx] = record;
+      renderGoogleProfiles();
+      updateStats();
+      showToast(`Google profile ${record.isActive ? 'activated' : 'paused'}`, 'info');
+    }).catch(err => showToast('Google profile status was not saved: ' + err.message, 'error'));
   }
 }
 
 async function deleteGoogleProfile(id) {
   if (!confirm('Are you sure you want to delete this Google Business Profile?')) return;
 
-  state.googleProfiles = (state.googleProfiles || []).filter(g => String(g.id) !== String(id));
-  saveState(state);
-  renderGoogleProfiles();
-  updateStats();
-  showToast('Google profile deleted successfully', 'success');
-
   try {
-    if (window.supabase) {
-      await withTimeout(supabase.from('google_profiles').delete().eq('id', id));
-    }
+    await callAdminApi('google.delete', { id });
+    state.googleProfiles = (state.googleProfiles || []).filter(g => String(g.id) !== String(id));
+    renderGoogleProfiles();
+    updateStats();
+    showToast('Google profile deleted successfully', 'success');
   } catch (err) {
-    console.warn('Supabase delete Google profile notice:', err);
+    showToast('Google profile delete failed: ' + err.message, 'error');
   }
 }
 
@@ -621,32 +556,16 @@ if (saveGoogleBtn) {
     if (!state.googleProfiles) state.googleProfiles = [];
 
     const editingId = editingGoogleIdInput.value;
-    if (editingId) {
-      const idx = state.googleProfiles.findIndex(g => String(g.id) === String(editingId));
-      if (idx > -1) state.googleProfiles[idx] = { ...state.googleProfiles[idx], ...profileData };
-      showToast('Google profile changes saved successfully!', 'success');
-    } else {
-      const newId = 'gbp_' + Date.now();
-      const newProfile = { id: newId, ...profileData };
-      state.googleProfiles.unshift(newProfile);
-      showToast('New Google Business Profile published!', 'success');
-    }
-
-    saveState(state);
-    renderGoogleProfiles();
-    updateStats();
-    resetGoogleForm();
-
     try {
-      if (window.supabase) {
-        if (editingId) {
-          await withTimeout(supabase.from('google_profiles').update(profileData).eq('id', editingId));
-        } else {
-          await withTimeout(supabase.from('google_profiles').insert([profileData]));
-        }
-      }
+      const record = { id: editingId || 'gbp_' + Date.now(), ...profileData };
+      await callAdminApi('google.upsert', { record });
+      await syncWithSupabase();
+      renderGoogleProfiles();
+      updateStats();
+      resetGoogleForm();
+      showToast(editingId ? 'Google profile changes saved successfully!' : 'New Google Business Profile published!', 'success');
     } catch (err) {
-      console.warn('Supabase sync google profile notice:', err.message);
+      showToast('Google profile database save failed: ' + err.message, 'error');
     }
   });
 }
@@ -890,32 +809,33 @@ function resetOfferForm() {
 
 cancelOfferEditBtn.addEventListener('click', resetOfferForm);
 
-function toggleOfferActive(id) {
-  const idx = state.offers.findIndex(o => String(o.id) === String(id));
-  if (idx > -1) {
-    state.offers[idx].isActive = !state.offers[idx].isActive;
-    saveState(state);
+async function toggleOfferActive(id) {
+  const offer = state.offers.find(item => String(item.id) === String(id));
+  if (!offer) return;
+
+  const record = { ...offer, isActive: !offer.isActive };
+  try {
+    await callAdminApi('offers.upsert', { record });
+    await syncWithSupabase();
     renderOffers();
     updateStats();
-    showToast(`Offer ${state.offers[idx].isActive ? 'activated' : 'paused'}`, 'info');
+    showToast(`Offer ${record.isActive ? 'activated' : 'paused'}`, 'info');
+  } catch (err) {
+    showToast('Offer status was not saved: ' + err.message, 'error');
   }
 }
 
 async function deleteOffer(id) {
   if (!confirm('Are you sure you want to delete this offer?')) return;
 
-  state.offers = state.offers.filter(o => String(o.id) !== String(id));
-  saveState(state);
-  renderOffers();
-  updateStats();
-  showToast('Offer deleted successfully', 'success');
-
   try {
-    if (window.supabase) {
-      await withTimeout(supabase.from('offers').delete().eq('id', id));
-    }
+    await callAdminApi('offers.delete', { id });
+    await syncWithSupabase();
+    renderOffers();
+    updateStats();
+    showToast('Offer deleted successfully', 'success');
   } catch (e) {
-    console.warn('Supabase delete offer notice:', e);
+    showToast('Offer database delete failed: ' + e.message, 'error');
   }
 }
 
@@ -941,72 +861,63 @@ saveOfferBtn.addEventListener('click', async () => {
   };
 
   const editingId = editingOfferIdInput.value;
-
-  if (editingId) {
-    const idx = state.offers.findIndex(o => String(o.id) === String(editingId));
-    if (idx > -1) state.offers[idx] = { ...state.offers[idx], ...offerData };
-    showToast('Offer changes saved successfully!', 'success');
-  } else {
-    const newOffer = { id: 'off_' + Date.now(), ...offerData };
-    state.offers.unshift(newOffer);
-    showToast('Weekend Offer published successfully!', 'success');
-  }
-
-  saveState(state);
-  renderOffers();
-  updateStats();
-  resetOfferForm();
+  const record = { id: editingId || 'off_' + Date.now(), ...offerData };
 
   try {
-    if (window.supabase) {
-      if (editingId) {
-        await withTimeout(supabase.from('offers').update(offerData).eq('id', editingId));
-      } else {
-        await withTimeout(supabase.from('offers').insert([offerData]));
-      }
-    }
+    await callAdminApi('offers.upsert', { record });
+    await syncWithSupabase();
+    renderOffers();
+    updateStats();
+    resetOfferForm();
+    showToast(editingId ? 'Offer changes saved successfully!' : 'Weekend Offer published successfully!', 'success');
   } catch (err) {
-    console.warn('Supabase sync offer notice:', err.message);
+    showToast('Offer database save failed: ' + err.message, 'error');
   }
 });
 
 /* ---------- Supabase Sync Initializer ---------- */
 async function syncWithSupabase() {
-  if (!window.supabase) return;
+  if (!adminToken) return;
   try {
-    const { data: remoteProjects } = await withTimeout(supabase.from('projects').select('*').order('created_at', { ascending: false }));
-    if (remoteProjects && remoteProjects.length > 0) {
-      state.projects = remoteProjects;
-      saveState(state);
+    const projectsResult = await callAdminApi('projects.list');
+    if (projectsResult.data) {
+      state.projects = projectsResult.data;
       renderProjects();
       updateStats();
     }
   } catch (e) {
-    console.log('Using local projects state');
+    showToast('Could not load database projects: ' + e.message, 'error');
   }
 
   try {
-    const { data: remoteOffers } = await withTimeout(supabase.from('offers').select('*').order('created_at', { ascending: false }));
-    if (remoteOffers && remoteOffers.length > 0) {
-      state.offers = remoteOffers;
-      saveState(state);
+    const offersResult = await callAdminApi('offers.list');
+    if (offersResult.data) {
+      state.offers = offersResult.data;
       renderOffers();
       updateStats();
     }
   } catch (e) {
-    console.log('Using local offers state');
+    showToast('Could not load database offers: ' + e.message, 'error');
   }
 
   try {
-    const { data: remoteGoogle } = await withTimeout(supabase.from('google_profiles').select('*').order('created_at', { ascending: false }));
-    if (remoteGoogle && remoteGoogle.length > 0) {
-      state.googleProfiles = remoteGoogle;
-      saveState(state);
-      renderGoogleProfiles();
-      updateStats();
+    const contactResult = await callAdminApi('contact.list');
+    const contact = Object.fromEntries((contactResult.data || []).map(row => [row.key, row.value]));
+    if (Object.keys(contact).length) {
+      state.contact = { ...state.contact, ...contact };
+      renderContact();
     }
   } catch (e) {
-    console.log('Using local google profiles state');
+    showToast('Could not load database contact settings: ' + e.message, 'error');
+  }
+
+  try {
+    const googleResult = await callAdminApi('google.list');
+    state.googleProfiles = googleResult.data || [];
+    renderGoogleProfiles();
+    updateStats();
+  } catch (e) {
+    showToast('Could not load Google profiles: ' + e.message, 'error');
   }
 }
 
@@ -1022,15 +933,8 @@ function escapeHtml(str) {
 
 document.getElementById('adminYear').textContent = new Date().getFullYear();
 
-// Only auto-enter dashboard if already authenticated this browser session
-const _storedAuth = sessionStorage.getItem('pnd_admin_auth');
-if (_storedAuth && _storedAuth.length === 64) {
-  // Valid SHA-256 hash stored — resume session without re-login
-  enterDashboard();
-} else {
-  // Show login screen
-  loginScreen.style.display = 'flex';
-  adminHeader.style.display = 'none';
-  dashboard.style.display = 'none';
-  setTimeout(() => passwordInput.focus(), 300);
-}
+// Content and authentication are intentionally not restored from browser storage.
+loginScreen.style.display = 'flex';
+adminHeader.style.display = 'none';
+dashboard.style.display = 'none';
+setTimeout(() => passwordInput.focus(), 300);
